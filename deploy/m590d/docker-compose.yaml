@@ -1,0 +1,18 @@
+services:
+  vibration-edge:
+    image: vibration-edge:m590d
+    container_name: ve-analyzer
+    env_file:
+      - ./.env
+    environment:
+      - MQTT_BROKER=${MQTT_BROKER:-192.168.1.168}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - MQTT_TOPIC_SUBSCRIBE=${MQTT_TOPIC_SUBSCRIBE:-eae/sensor/vibration}
+      - MQTT_TOPIC_PUBLISH=${MQTT_TOPIC_PUBLISH:-eae/control/command}
+      - VE_METRICS_PORT=9002
+    ports:
+      - "9002:9001"
+    volumes:
+      - ./data/analyzer:/app/data
+      - ./dashboard.html:/app/src/dashboard.html
+    restart: unless-stopped

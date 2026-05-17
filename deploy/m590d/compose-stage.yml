@@ -1,0 +1,33 @@
+# 振动边缘分析器 — 施耐德 M590D 部署包
+# MQTT 由 EAE 平台内置 Broker 提供，本服务只做振动分析 + 告警下发
+# 用法: Smart Engineer → Plugin Development → Docker Compose 上传
+
+services:
+  vibration-edge:
+    image: vibration-edge:m590d
+    container_name: ve-analyzer
+    env_file:
+      - ./.env
+    restart: unless-stopped
+    ports:
+      - "${VE_METRICS_PORT:-9001}:9001"
+    environment:
+      - MQTT_BROKER=${MQTT_BROKER:-172.17.0.1}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - MQTT_TOPIC_SUBSCRIBE=${MQTT_TOPIC_SUBSCRIBE:-eae/sensor/vibration}
+      - MQTT_TOPIC_PUBLISH=${MQTT_TOPIC_PUBLISH:-eae/control/command}
+      - MQTT_TOPIC_CONFIG=${MQTT_TOPIC_CONFIG:-eae/control/config}
+      - MQTT_CLIENT_ID=${MQTT_CLIENT_ID:-vibration-edge-m590d}
+      - VE_LOG_LEVEL=${VE_LOG_LEVEL:-INFO}
+      - VE_SQLITE_PATH=${VE_SQLITE_PATH:-/app/data/alerts.db}
+      - WINDOW_SIZE=${WINDOW_SIZE:-4096}
+      - BUFFER_MAX_SIZE=${BUFFER_MAX_SIZE:-16384}
+    volumes:
+      - ./config:/app/config:ro
+      - ./data/analyzer:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9001/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

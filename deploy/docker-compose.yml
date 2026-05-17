@@ -1,0 +1,83 @@
+# 振动边缘分析器 — 一键部署（含 MQTT Broker + Modbus 模拟器）
+# 用法: docker compose -f deploy/docker-compose.yml up -d
+#
+# 施耐德 M590D (EAE 平台) 原生支持 Docker，可直接部署此 compose 文件。
+
+version: "3.8"
+
+services:
+  # -------------------------------------------------------------------
+  # Mosquitto MQTT Broker
+  # -------------------------------------------------------------------
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: ve-mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+    healthcheck:
+      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/#", "-C", "1", "-W", "2"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # -------------------------------------------------------------------
+  # 振动边缘分析器
+  # -------------------------------------------------------------------
+  vibration-edge:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: ve-analyzer
+    restart: unless-stopped
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    ports:
+      - "9001:9001"     # 健康检查 + 指标 + 趋势 API
+    environment:
+      - MQTT_BROKER=mosquitto
+      - MQTT_PORT=1883
+      - MQTT_TLS_ENABLED=0
+      - MQTT_TOPIC_SUBSCRIBE=eae/sensor/vibration
+      - MQTT_TOPIC_PUBLISH=eae/control/command
+      - MQTT_TOPIC_CONFIG=eae/control/config
+      - MQTT_CLIENT_ID=vibration-edge-01
+      - MQTT_RECONNECT_MIN_DELAY=1
+      - MQTT_RECONNECT_MAX_DELAY=120
+      - VE_LOG_LEVEL=INFO
+      - VE_SQLITE_PATH=/app/data/alerts.db
+      - VE_METRICS_PORT=9001
+      - VE_MULTI_SENSOR=1
+      - VE_BUFFER_MAX_SIZE=16384
+      - MODBUS_ENABLED=0
+      - VE_ALERT_RMS_THRESHOLD=10.0
+      - VE_ALERT_PEAK_THRESHOLD=50.0
+      - VE_ALERT_KURTOSIS_THRESHOLD=5.0
+    volumes:
+      - ve_logs:/app/logs
+      - ve_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9001/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  mosquitto_data:
+  ve_logs:
+  ve_data:

@@ -1,0 +1,9 @@
+{
+  "project": "vibration-edge",
+  "tag": "latest",
+  "timestamp": "2026-05-15T21:39:27Z",
+  "file": "vibration-edge_latest.tar.gpg",
+  "sha256": "58cd9ee5ec46984307e0a24574138b69ebb2152f1c6abd9f8c714e5594b49c1e",
+  "size": "126M",
+  "encryption": "AES256-symmetric"
+}

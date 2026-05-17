@@ -1,0 +1,6 @@
+dist/vibration-edge_latest.tar.gpg filter=lfs diff=lfs merge=lfs -text
+deploy/m590d/output/*.tar filter=lfs diff=lfs merge=lfs -text
+dist/vibration-edge.exe filter=lfs diff=lfs merge=lfs -text
+build/vibration-edge/vibration-edge.pkg filter=lfs diff=lfs merge=lfs -text
+build/vibration-edge/PYZ-00.pyz filter=lfs diff=lfs merge=lfs -text
+CWRU_Data/*.csv filter=lfs diff=lfs merge=lfs -text

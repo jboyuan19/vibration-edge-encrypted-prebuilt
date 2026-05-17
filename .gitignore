@@ -1,0 +1,23 @@
+# Claude settings
+.claude/
+
+# Logs
+logs/
+*.log
+
+# SQLite runtime data
+data/*.db
+data/*.db-shm
+data/*.db-wal
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/

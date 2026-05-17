@@ -1,0 +1,61 @@
+# systemd 服务单元 — 施耐德 M590D / Linux 边缘设备
+# 安装:
+#   sudo cp deploy/vibration-edge.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now vibration-edge
+
+[Unit]
+Description=Vibration Edge Analyzer — 工业振动监测与智能告警
+Documentation=https://github.com/your-org/vibration-edge
+After=network-online.target mosquitto.service
+Wants=network-online.target mosquitto.service
+
+[Service]
+Type=simple
+User=edge
+Group=edge
+WorkingDirectory=/opt/vibration-edge
+Environment="MQTT_BROKER=127.0.0.1"
+Environment="MQTT_PORT=1883"
+Environment="MQTT_TLS_ENABLED=0"
+Environment="MQTT_TOPIC_SUBSCRIBE=eae/sensor/vibration"
+Environment="MQTT_TOPIC_PUBLISH=eae/control/command"
+Environment="MQTT_TOPIC_CONFIG=eae/control/config"
+Environment="MQTT_CLIENT_ID=vibration-edge-01"
+Environment="MQTT_RECONNECT_MIN_DELAY=1"
+Environment="MQTT_RECONNECT_MAX_DELAY=120"
+Environment="VE_LOG_LEVEL=INFO"
+Environment="VE_LOG_FILE=/var/log/vibration-edge/vibration-edge.log"
+Environment="VE_SQLITE_PATH=/var/lib/vibration-edge/alerts.db"
+Environment="VE_METRICS_PORT=9001"
+Environment="VE_MULTI_SENSOR=1"
+Environment="VE_BUFFER_MAX_SIZE=16384"
+Environment="MODBUS_ENABLED=0"
+Environment="VE_ALERT_RMS_THRESHOLD=10.0"
+Environment="VE_ALERT_PEAK_THRESHOLD=50.0"
+Environment="VE_ALERT_KURTOSIS_THRESHOLD=5.0"
+
+ExecStart=/usr/bin/python3 -m src.main --mqtt
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=10s
+StartLimitBurst=5
+StartLimitIntervalSec=300
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=vibration-edge
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/log/vibration-edge /var/lib/vibration-edge
+ReadOnlyPaths=/opt/vibration-edge
+
+MemoryHigh=2G
+MemoryMax=4G
+CPUQuota=200%
+
+[Install]
+WantedBy=multi-user.target
